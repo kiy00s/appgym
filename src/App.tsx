@@ -35,6 +35,7 @@ export const App: React.FC = () => {
     startWorkout,
     startWorkoutWithRoutine,
     addExercise,
+    removeExercise,
     syncActiveWorkoutWithRoutine,
     addExerciseToActiveRoutine,
     updateActiveRoutineExerciseSets,
@@ -156,6 +157,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'exercises' && (
           <ExercisesTab
+            key={`exercises-${routinesVersion}`}
             onSelectExercise={(id) => setSelectedExerciseId(id)}
             onOpenCreateExercise={() => setIsNewExerciseOpen(true)}
           />
@@ -163,6 +165,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'history' && (
           <HistoryTab
+            key={`history-${routinesVersion}`}
             onSelectWorkout={(id) => setSelectedWorkoutId(id)}
             onStartWorkout={() => handleStartWorkout()}
           />
@@ -183,7 +186,17 @@ export const App: React.FC = () => {
 
       <ExercisePickerModal
         isOpen={isExercisePickerOpen}
+        multiSelect={true}
+        selectedIds={activeWorkout?.exercises?.map((e) => e.exerciseId) ?? []}
         onClose={() => setIsExercisePickerOpen(false)}
+        onToggleExercise={(id) => {
+          const existing = activeWorkout?.exercises?.find((e) => e.exerciseId === id);
+          if (existing) {
+            removeExercise(existing.id);
+          } else {
+            handleAddExerciseFromPicker(id);
+          }
+        }}
         onSelectExercise={handleAddExerciseFromPicker}
         onOpenCreateNew={() => setIsNewExerciseOpen(true)}
       />
@@ -228,7 +241,10 @@ export const App: React.FC = () => {
         workoutId={selectedWorkoutId}
         zIndex={100}
         onClose={() => setSelectedWorkoutId(null)}
-        onDeleted={() => refreshState()}
+        onDeleted={() => {
+          setRoutinesVersion((v) => v + 1);
+          refreshState();
+        }}
         onSelectExercise={(id) => setSelectedExerciseId(id)}
       />
 
@@ -237,7 +253,10 @@ export const App: React.FC = () => {
         zIndex={130}
         onClose={() => setSelectedExerciseId(null)}
         onStartWorkoutWithExercise={handleStartWithExercise}
-        onDeleted={() => refreshState()}
+        onDeleted={() => {
+          setRoutinesVersion((v) => v + 1);
+          refreshState();
+        }}
       />
 
       <AddToRoutineModal

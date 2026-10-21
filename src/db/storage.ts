@@ -6,16 +6,45 @@ import {
   SetType,
   WorkoutExerciseWithDetails,
   WorkoutRoutine,
+  UserSettings,
 } from '../types/workout';
 import { DEFAULT_EXERCISES } from '../constants/defaultExercises';
-import { calculate1RM, calculateVolume } from '../utils/calculations';
+import { calculate1RM, calculateVolume, formatShortDate } from '../utils/calculations';
 
 const STORAGE_KEYS = {
   EXERCISES: 'gym_exercises_v2',
   WORKOUTS: 'gym_workouts_v1',
   ACTIVE_WORKOUT: 'gym_active_workout_v1',
   ROUTINES: 'gym_routines_v1',
+  SETTINGS: 'gym_settings_v1',
 };
+
+export function getUserSettings(): UserSettings {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && (parsed.gender === 'male' || parsed.gender === 'female')) {
+        return { gender: parsed.gender };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { gender: 'male' };
+}
+
+export function saveUserSettings(updates: Partial<UserSettings>): UserSettings {
+  const current = getUserSettings();
+  const next: UserSettings = { ...current, ...updates };
+  try {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent('gym_settings_updated', { detail: next }));
+  } catch (e) {
+    console.error('Failed to save user settings:', e);
+  }
+  return next;
+}
 
 // Initialize default exercises if not present, preserving any existing custom exercises
 function initializeStorage(): void {
@@ -134,6 +163,13 @@ export function getWorkoutById(id: number): WorkoutSession | undefined {
 
 export function deleteWorkout(id: number): void {
   const all = getCompletedWorkouts().filter((w) => w.id !== id);
+  localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
+}
+
+export function updateCompletedWorkout(updatedWorkout: WorkoutSession): void {
+  const all = getCompletedWorkouts().map((w) =>
+    w.id === updatedWorkout.id ? updatedWorkout : w
+  );
   localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
 }
 
@@ -299,16 +335,13 @@ export function cancelActiveWorkout(): void {
 }
 
 export function createNewWorkout(title?: string, routineId?: string): WorkoutSession {
-  const dateStr = new Date().toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const now = new Date();
+  const dateStr = formatShortDate(now);
   const workout: WorkoutSession = {
     id: Date.now(),
-    title: title?.trim() || `Workout - ${dateStr}`,
+    title: title?.trim() || `Workout ${dateStr}`,
     routineId,
-    startTime: new Date().toISOString(),
+    startTime: now.toISOString(),
     status: 'in_progress',
     exercises: [],
   };
@@ -527,7 +560,8 @@ export function exportBackupJSON(): string {
     exercises: getExercises(),
     workouts: getCompletedWorkouts(),
     routines: getCustomRoutines(),
-    version: '1.1',
+    settings: getUserSettings(),
+    version: '1.2',
     exportDate: new Date().toISOString(),
   };
   return JSON.stringify(data, null, 2);
@@ -544,6 +578,9 @@ export function importBackupJSON(jsonStr: string): boolean {
     }
     if (Array.isArray(parsed.routines)) {
       localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(parsed.routines));
+    }
+    if (parsed.settings && (parsed.settings.gender === 'male' || parsed.settings.gender === 'female')) {
+      saveUserSettings({ gender: parsed.settings.gender });
     }
     return true;
   } catch {

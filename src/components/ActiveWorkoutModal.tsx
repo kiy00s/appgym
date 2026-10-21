@@ -3,6 +3,7 @@ import { ChevronDown, Plus, Edit2, Check, Dumbbell, Trophy, Layers, X } from 'lu
 import { useWorkout } from '../context/WorkoutContext';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 import { RoutinePickerModal } from './RoutinePickerModal';
+import { MuscleHeatmap } from './MuscleHeatmap';
 import { calculateVolume } from '../utils/calculations';
 import { getRoutineById } from '../db/storage';
 
@@ -405,18 +406,19 @@ export const ActiveWorkoutModal: React.FC<ActiveWorkoutModalProps> = ({
         </button>
       </div>
 
-      {/* Notes Modal upon finishing */}
+      {/* Summary & Notes Modal upon finishing */}
       {showNotesModal && (
         <div
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+            backgroundColor: 'rgba(0, 0, 0, 0.85)',
             zIndex: 200,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '20px',
+            padding: '16px',
+            overflowY: 'auto',
           }}
         >
           <div
@@ -424,26 +426,32 @@ export const ActiveWorkoutModal: React.FC<ActiveWorkoutModalProps> = ({
               backgroundColor: '#191C24',
               border: '1px solid #282C37',
               borderRadius: '16px',
-              padding: '24px 20px',
-              maxWidth: '400px',
+              padding: '20px 16px',
+              maxWidth: '420px',
               width: '100%',
+              maxHeight: '90vh',
+              overflowY: 'auto',
             }}
           >
-            <div style={{ textAlign: 'center', marginBottom: '16px' }}>
-              <Trophy size={40} color="#10B981" style={{ margin: '0 auto 10px' }} />
-              <h3 style={{ fontSize: '20px', fontWeight: 800, color: '#F3F4F6' }}>
-                Great workout!
+            <div style={{ textAlign: 'center', marginBottom: '14px' }}>
+              <Trophy size={36} color="#10B981" style={{ margin: '0 auto 8px' }} />
+              <h3 style={{ fontSize: '19px', fontWeight: 800, color: '#F3F4F6' }}>
+                Workout Summary
               </h3>
               <p style={{ fontSize: '13px', color: '#9CA3AF', marginTop: '4px' }}>
                 Completed {completedSets.length} sets • {currentVolume} kg total volume
               </p>
             </div>
 
+            <div style={{ marginBottom: '14px' }}>
+              <MuscleHeatmap exercises={activeWorkout.exercises} compact={true} />
+            </div>
+
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#9CA3AF', marginBottom: '8px' }}>
               Workout notes (optional):
             </label>
             <textarea
-              rows={3}
+              rows={2}
               placeholder="How did it go? Weights, energy, recovery..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
@@ -452,12 +460,12 @@ export const ActiveWorkoutModal: React.FC<ActiveWorkoutModalProps> = ({
                 backgroundColor: '#16181F',
                 border: '1px solid #232733',
                 borderRadius: '10px',
-                padding: '12px',
+                padding: '10px 12px',
                 fontSize: '14px',
                 color: '#F3F4F6',
                 outline: 'none',
                 resize: 'none',
-                marginBottom: '16px',
+                marginBottom: '14px',
               }}
             />
 

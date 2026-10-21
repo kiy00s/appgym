@@ -18,7 +18,7 @@ interface ExercisePickerModalProps {
 export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
   isOpen,
   zIndex,
-  multiSelect = false,
+  multiSelect = true,
   selectedIds = [],
   onClose,
   onSelectExercise,
@@ -211,6 +211,19 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                         Custom
                       </span>
                     )}
+                    {isSelected && (
+                      <span
+                        className="badge-pill"
+                        style={{
+                          backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                          color: '#10B981',
+                          border: '1px solid rgba(16, 185, 129, 0.4)',
+                          fontWeight: 800,
+                        }}
+                      >
+                        ✓ Added
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -219,8 +232,9 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                     width: '32px',
                     height: '32px',
                     borderRadius: '50%',
-                    backgroundColor: isSelected ? '#10B981' : multiSelect ? '#232733' : '#10B981',
-                    color: isSelected ? '#0D0E12' : multiSelect ? '#9CA3AF' : '#0D0E12',
+                    backgroundColor: isSelected ? 'rgba(16, 185, 129, 0.2)' : '#10B981',
+                    border: isSelected ? '2px solid #10B981' : 'none',
+                    color: isSelected ? '#10B981' : '#0D0E12',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -231,7 +245,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
                   {isSelected ? (
                     <Check size={18} strokeWidth={3} />
                   ) : (
-                    <Plus size={18} strokeWidth={multiSelect ? 2 : 3} />
+                    <Plus size={18} strokeWidth={3} />
                   )}
                 </div>
               </div>

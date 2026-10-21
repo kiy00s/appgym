@@ -17,6 +17,7 @@ import {
   updateRoutineExerciseSets,
 } from '../db/storage';
 import { getGitHubSyncConfig, syncToGitHubGist } from '../utils/githubSync';
+import { formatShortDate } from '../utils/calculations';
 
 interface WorkoutContextType {
   activeWorkout: WorkoutSession | null;
@@ -54,7 +55,8 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const startWorkoutWithRoutine = (routine: WorkoutRoutine): WorkoutSession => {
-    const session = createNewWorkout(routine.title, routine.id);
+    const defaultTitle = `${routine.title} ${formatShortDate()}`;
+    const session = createNewWorkout(defaultTitle, routine.id);
     const exercises: WorkoutExerciseWithDetails[] = [];
 
     routine.exerciseIds.forEach((exId, idx) => {
@@ -125,56 +127,60 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveWorkout(updated);
   };
 
-  const addExercise = (exerciseId: number): void => {
-    if (!activeWorkout) return;
+  const addExercise = useCallback((exerciseId: number): void => {
     const exData = getExerciseById(exerciseId);
     if (!exData) return;
 
-    const existingExercises = activeWorkout.exercises || [];
-    const weId = Date.now();
-    const lastPerf = getLastPerformance(exerciseId);
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const existingExercises = currentWorkout.exercises || [];
+      const weId = Date.now() + Math.floor(Math.random() * 1000);
+      const lastPerf = getLastPerformance(exerciseId);
 
-    const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
-    const initialReps = lastPerf?.sets[0]?.reps ?? 10;
+      const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
+      const initialReps = lastPerf?.sets[0]?.reps ?? 10;
 
-    const newExercise: WorkoutExerciseWithDetails = {
-      id: weId,
-      workoutId: activeWorkout.id,
-      exerciseId,
-      orderIndex: existingExercises.length,
-      exercise: exData,
-      lastPerformance: lastPerf,
-      sets: [
-        {
-          id: Date.now() + 1,
-          workoutExerciseId: weId,
-          setNumber: 1,
-          setType: 'normal',
-          weight: initialWeight,
-          reps: initialReps,
-          isCompleted: false,
-        },
-      ],
-    };
+      const newExercise: WorkoutExerciseWithDetails = {
+        id: weId,
+        workoutId: currentWorkout.id,
+        exerciseId,
+        orderIndex: existingExercises.length,
+        exercise: exData,
+        lastPerformance: lastPerf,
+        sets: [
+          {
+            id: weId * 100 + 1,
+            workoutExerciseId: weId,
+            setNumber: 1,
+            setType: 'normal',
+            weight: initialWeight,
+            reps: initialReps,
+            isCompleted: false,
+          },
+        ],
+      };
 
-    const updated: WorkoutSession = {
-      ...activeWorkout,
-      exercises: [...existingExercises, newExercise],
-    };
+      const updated: WorkoutSession = {
+        ...currentWorkout,
+        exercises: [...existingExercises, newExercise],
+      };
 
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
+      saveActiveWorkout(updated);
+      return updated;
+    });
+  }, []);
 
-  const removeExercise = (workoutExerciseId: number): void => {
-    if (!activeWorkout) return;
-    const updated: WorkoutSession = {
-      ...activeWorkout,
-      exercises: (activeWorkout.exercises || []).filter((e) => e.id !== workoutExerciseId),
-    };
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
+  const removeExercise = useCallback((workoutExerciseId: number): void => {
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const updated: WorkoutSession = {
+        ...currentWorkout,
+        exercises: (currentWorkout.exercises || []).filter((e) => e.id !== workoutExerciseId),
+      };
+      saveActiveWorkout(updated);
+      return updated;
+    });
+  }, []);
 
   const addSet = (workoutExerciseId: number): void => {
     if (!activeWorkout) return;
@@ -417,7 +423,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       const updated: WorkoutSession = {
         ...currentWorkout,
-        title: routine.title,
+        title: `${routine.title} ${formatShortDate(currentWorkout.startTime)}`,
         routineId: routine.id,
         exercises: allExercisesList,
       };

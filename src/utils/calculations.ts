@@ -34,47 +34,60 @@ export function formatDuration(seconds: number): string {
 }
 
 /**
- * Format ISO date string into English date format (e.g., "Oct 15, 2026, 10:30 AM")
+ * Formats a Date or ISO date string into DD.MM.YY format (e.g., "19.10.26")
+ */
+export function formatShortDate(dateInput?: Date | string): string {
+  try {
+    const date = dateInput ? new Date(dateInput) : new Date();
+    if (Number.isNaN(date.getTime())) return '';
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const year = String(date.getFullYear()).slice(-2);
+    return `${day}.${month}.${year}`;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Format ISO date string into DD.MM.YY, HH:mm format (e.g., "19.10.26, 14:30")
  */
 export function formatWorkoutDate(isoString: string): string {
   try {
     const date = new Date(isoString);
-    return date.toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    if (Number.isNaN(date.getTime())) return isoString;
+    const shortDate = formatShortDate(date);
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
+    return `${shortDate}, ${hours}:${minutes}`;
   } catch {
     return isoString;
   }
 }
 
 /**
- * Format relative date (e.g. "Today, 10:30 AM", "Yesterday, 10:30 AM", "3 days ago")
+ * Format relative date (e.g. "Today, 14:30", "Yesterday, 14:30", "3 days ago", or "19.10.26")
  */
 export function formatRelativeDate(isoString: string): string {
   try {
     const now = new Date();
     const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) return isoString;
     const diffMs = now.getTime() - date.getTime();
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const hours = String(date.getHours()).padStart(2, '0');
+    const minutes = String(date.getMinutes()).padStart(2, '0');
 
     if (diffDays === 0) {
-      return `Today, ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+      return `Today, ${hours}:${minutes}`;
     }
     if (diffDays === 1) {
-      return `Yesterday, ${date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+      return `Yesterday, ${hours}:${minutes}`;
     }
     if (diffDays < 7) {
       return `${diffDays} days ago`;
     }
-    return date.toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatShortDate(date);
   } catch {
     return isoString;
   }

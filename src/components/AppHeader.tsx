@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
-import { Dumbbell, Settings, RotateCw, Download, Upload, Cloud } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Dumbbell, Settings, RotateCw, Download, Upload, Cloud, User } from 'lucide-react';
 import { forceRefreshPWA } from '../utils/pwa';
 import { downloadBackupFile, promptUploadBackupFile } from '../utils/backup';
+import { getUserSettings, saveUserSettings } from '../db/storage';
+import { BodyGender } from '../types/workout';
 
 interface AppHeaderProps {
   onDataRestored?: () => void;
@@ -11,6 +13,18 @@ interface AppHeaderProps {
 export const AppHeader: React.FC<AppHeaderProps> = ({ onDataRestored, onOpenGitHubSync }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [gender, setGender] = useState<BodyGender>(() => getUserSettings().gender);
+
+  useEffect(() => {
+    const syncGender = () => setGender(getUserSettings().gender);
+    window.addEventListener('gym_settings_updated', syncGender);
+    return () => window.removeEventListener('gym_settings_updated', syncGender);
+  }, []);
+
+  const handleSelectGender = (newGender: BodyGender) => {
+    saveUserSettings({ gender: newGender });
+    setGender(newGender);
+  };
 
   const handleUpdateApp = async () => {
     setIsRefreshing(true);
@@ -99,7 +113,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onDataRestored, onOpenGitH
                   position: 'absolute',
                   top: 'calc(100% + 8px)',
                   right: 0,
-                  width: '210px',
+                  width: '230px',
                   backgroundColor: '#16181F',
                   border: '1px solid #282C37',
                   borderRadius: '12px',
@@ -111,6 +125,72 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onDataRestored, onOpenGitH
                   gap: '2px',
                 }}
               >
+                {/* Body Silhouette Gender Toggle */}
+                <div style={{ padding: '8px 10px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      color: '#9CA3AF',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <User size={13} color="#10B981" />
+                    <span>Body Model (Silhouette)</span>
+                  </div>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '4px',
+                      backgroundColor: '#111318',
+                      padding: '3px',
+                      borderRadius: '8px',
+                      border: '1px solid #232733',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSelectGender('male')}
+                      style={{
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '6px 0',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        backgroundColor: gender === 'male' ? '#10B981' : 'transparent',
+                        color: gender === 'male' ? '#0D0E12' : '#9CA3AF',
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      Male
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectGender('female')}
+                      style={{
+                        border: 'none',
+                        borderRadius: '6px',
+                        padding: '6px 0',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        backgroundColor: gender === 'female' ? '#10B981' : 'transparent',
+                        color: gender === 'female' ? '#0D0E12' : '#9CA3AF',
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      Female
+                    </button>
+                  </div>
+                </div>
+
+                <div style={{ height: '1px', backgroundColor: '#232733', margin: '4px 0' }} />
+
                 <button
                   type="button"
                   onClick={() => {

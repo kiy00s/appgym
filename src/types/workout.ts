@@ -97,3 +97,10 @@ export interface WorkoutRoutine {
   createdAt?: string;
 }
 
+export type BodyGender = 'male' | 'female';
+
+export interface UserSettings {
+  gender: BodyGender;
+}
+
+
