@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Plus, Layers } from 'lucide-react';
 import { WorkoutRoutine } from '../../types/workout';
 import { getCustomRoutines, getDefaultRoutines, getExercises } from '../../db/storage';
@@ -17,9 +17,20 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   onDeleteRoutine,
   onStartRoutine,
 }) => {
-  const customRoutines = getCustomRoutines();
+  const [customRoutines, setCustomRoutines] = useState<WorkoutRoutine[]>(() => getCustomRoutines());
   const defaultRoutines = getDefaultRoutines();
   const allExercises = getExercises();
+
+  // Sync routines when rendered or updated
+  useEffect(() => {
+    setCustomRoutines(getCustomRoutines());
+  }, []);
+
+  const handleDelete = (routineId: string, title: string) => {
+    onDeleteRoutine(routineId, title);
+    // Refresh local state immediately after deletion
+    setCustomRoutines(getCustomRoutines());
+  };
 
   return (
     <div>
@@ -72,7 +83,7 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
                 exercises={allExercises}
                 onStart={onStartRoutine}
                 onEdit={onOpenEditRoutine}
-                onDelete={onDeleteRoutine}
+                onDelete={handleDelete}
               />
             ))}
           </div>

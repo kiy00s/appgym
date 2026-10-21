@@ -55,6 +55,7 @@ export const App: React.FC = () => {
   const [pendingRoutinePrompt, setPendingRoutinePrompt] = useState<AddToRoutinePromptData | null>(null);
   const [isGitHubSyncOpen, setIsGitHubSyncOpen] = useState(false);
   const [showUpdateToast, setShowUpdateToast] = useState(() => isAppJustUpdated());
+  const [routinesVersion, setRoutinesVersion] = useState(0);
 
   // Workout Action Handlers
   const handleStartWorkout = (title?: string) => {
@@ -113,6 +114,7 @@ export const App: React.FC = () => {
   const handleDeleteRoutine = (id: string, title: string) => {
     if (confirm(`Are you sure you want to delete routine "${title}"?`)) {
       deleteCustomRoutine(id);
+      setRoutinesVersion((v) => v + 1);
       refreshState();
     }
   };
@@ -121,7 +123,10 @@ export const App: React.FC = () => {
     <div className="app-viewport">
       {/* Top Header with Title and Settings */}
       <AppHeader
-        onDataRestored={refreshState}
+        onDataRestored={() => {
+          refreshState();
+          setRoutinesVersion((v) => v + 1);
+        }}
         onOpenGitHubSync={() => setIsGitHubSyncOpen(true)}
       />
 
@@ -129,6 +134,7 @@ export const App: React.FC = () => {
       <main style={{ padding: '16px', flex: 1 }}>
         {activeTab === 'workout' && (
           <WorkoutTab
+            key={`workout-${routinesVersion}`}
             activeWorkout={activeWorkout}
             onResumeWorkout={() => setIsActiveModalOpen(true)}
             onStartEmptyWorkout={() => handleStartWorkout()}
@@ -140,6 +146,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'routines' && (
           <RoutinesTab
+            key={`routines-${routinesVersion}`}
             onOpenNewRoutine={handleOpenNewRoutine}
             onOpenEditRoutine={handleOpenEditRoutine}
             onDeleteRoutine={handleDeleteRoutine}
@@ -212,22 +219,25 @@ export const App: React.FC = () => {
         onClose={() => setIsCreateRoutineOpen(false)}
         onSaved={(savedRoutine) => {
           syncActiveWorkoutWithRoutine(savedRoutine);
+          setRoutinesVersion((v) => v + 1);
           refreshState();
         }}
       />
 
-      <ExerciseDetailModal
-        exerciseId={selectedExerciseId}
-        onClose={() => setSelectedExerciseId(null)}
-        onStartWorkoutWithExercise={handleStartWithExercise}
-        onDeleted={() => refreshState()}
-      />
-
       <WorkoutDetailModal
         workoutId={selectedWorkoutId}
+        zIndex={100}
         onClose={() => setSelectedWorkoutId(null)}
         onDeleted={() => refreshState()}
         onSelectExercise={(id) => setSelectedExerciseId(id)}
+      />
+
+      <ExerciseDetailModal
+        exerciseId={selectedExerciseId}
+        zIndex={130}
+        onClose={() => setSelectedExerciseId(null)}
+        onStartWorkoutWithExercise={handleStartWithExercise}
+        onDeleted={() => refreshState()}
       />
 
       <AddToRoutineModal

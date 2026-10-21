@@ -57,21 +57,42 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
     .filter((e): e is NonNullable<typeof e> => !!e);
 
   const handleAddExercise = (exerciseId: number) => {
-    if (!exerciseIds.includes(exerciseId)) {
-      setExerciseIds([...exerciseIds, exerciseId]);
-      setTargetSets((prev) => ({
-        ...prev,
-        [exerciseId]: prev[exerciseId] || 3,
-      }));
-    }
+    setExerciseIds((prev) => {
+      if (prev.includes(exerciseId)) return prev;
+      return [...prev, exerciseId];
+    });
+    setTargetSets((prev) => ({
+      ...prev,
+      [exerciseId]: prev[exerciseId] || 3,
+    }));
   };
 
   const handleRemoveExercise = (exerciseId: number) => {
-    setExerciseIds(exerciseIds.filter((id) => id !== exerciseId));
+    setExerciseIds((prev) => prev.filter((id) => id !== exerciseId));
     setTargetSets((prev) => {
       const copy = { ...prev };
       delete copy[exerciseId];
       return copy;
+    });
+  };
+
+  const handleToggleExercise = (exerciseId: number) => {
+    setExerciseIds((prev) => {
+      const exists = prev.includes(exerciseId);
+      if (exists) {
+        setTargetSets((ts) => {
+          const copy = { ...ts };
+          delete copy[exerciseId];
+          return copy;
+        });
+        return prev.filter((id) => id !== exerciseId);
+      } else {
+        setTargetSets((ts) => ({
+          ...ts,
+          [exerciseId]: ts[exerciseId] || 3,
+        }));
+        return [...prev, exerciseId];
+      }
     });
   };
 
@@ -386,7 +407,10 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
       <ExercisePickerModal
         isOpen={isPickerOpen}
         zIndex={110}
+        multiSelect={true}
+        selectedIds={exerciseIds}
         onClose={() => setIsPickerOpen(false)}
+        onToggleExercise={handleToggleExercise}
         onSelectExercise={(id) => handleAddExercise(id)}
         onOpenCreateNew={() => {
           setIsPickerOpen(false);

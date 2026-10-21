@@ -6,6 +6,7 @@ import { useWorkout } from '../context/WorkoutContext';
 
 interface ExerciseDetailModalProps {
   exerciseId: number | null;
+  zIndex?: number;
   onClose: () => void;
   onStartWorkoutWithExercise: (exerciseId: number) => void;
   onDeleted?: () => void;
@@ -13,6 +14,7 @@ interface ExerciseDetailModalProps {
 
 export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
   exerciseId,
+  zIndex = 130,
   onClose,
   onStartWorkoutWithExercise,
   onDeleted,
@@ -46,7 +48,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay">
+    <div className="modal-overlay" style={{ zIndex }}>
       <div className="modal-header">
         <button
           type="button"

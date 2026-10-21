@@ -5,6 +5,7 @@ import { formatWorkoutDate, calculateVolume, calculate1RM } from '../utils/calcu
 
 interface WorkoutDetailModalProps {
   workoutId: number | null;
+  zIndex?: number;
   onClose: () => void;
   onDeleted?: () => void;
   onSelectExercise: (exerciseId: number) => void;
@@ -12,6 +13,7 @@ interface WorkoutDetailModalProps {
 
 export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
   workoutId,
+  zIndex = 100,
   onClose,
   onDeleted,
   onSelectExercise,
@@ -34,7 +36,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
   };
 
   return (
-    <div className="modal-overlay">
+    <div className="modal-overlay" style={{ zIndex }}>
       <div className="modal-header">
         <button
           type="button"
