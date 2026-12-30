@@ -10,7 +10,6 @@ interface CreateRoutineModalProps {
   routineId?: string | null;
   onClose: () => void;
   onSaved: (routine: WorkoutRoutine) => void;
-  onOpenCreateExercise?: () => void;
 }
 
 export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
@@ -18,7 +17,6 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
   routineId,
   onClose,
   onSaved,
-  onOpenCreateExercise,
 }) => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -31,9 +29,10 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
     if (routineId) {
       const routine = getRoutineById(routineId);
       if (routine) {
+        const validIds = new Set(getExercises().map((e) => e.id));
         setTitle(routine.title);
         setDescription(routine.description || '');
-        setExerciseIds(routine.exerciseIds || []);
+        setExerciseIds((routine.exerciseIds || []).filter((id) => validIds.has(id)));
         setTargetSets(routine.targetSets || {});
         setIsPickerOpen(false);
         setIsNewExerciseOpen(false);
@@ -77,23 +76,21 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
   };
 
   const handleToggleExercise = (exerciseId: number) => {
-    setExerciseIds((prev) => {
-      const exists = prev.includes(exerciseId);
-      if (exists) {
-        setTargetSets((ts) => {
-          const copy = { ...ts };
-          delete copy[exerciseId];
-          return copy;
-        });
-        return prev.filter((id) => id !== exerciseId);
-      } else {
-        setTargetSets((ts) => ({
-          ...ts,
-          [exerciseId]: ts[exerciseId] || 3,
-        }));
-        return [...prev, exerciseId];
-      }
-    });
+    const exists = exerciseIds.includes(exerciseId);
+    if (exists) {
+      setExerciseIds((prev) => prev.filter((id) => id !== exerciseId));
+      setTargetSets((ts) => {
+        const copy = { ...ts };
+        delete copy[exerciseId];
+        return copy;
+      });
+    } else {
+      setExerciseIds((prev) => (prev.includes(exerciseId) ? prev : [...prev, exerciseId]));
+      setTargetSets((ts) => ({
+        ...ts,
+        [exerciseId]: ts[exerciseId] || 3,
+      }));
+    }
   };
 
   const handleUpdateSets = (exerciseId: number, count: number) => {
@@ -162,7 +159,18 @@ export const CreateRoutineModal: React.FC<CreateRoutineModalProps> = ({
           <div style={{ width: '24px' }} />
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', flex: 1, overflowY: 'auto' }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            padding: '16px',
+            paddingBottom: 'max(24px, env(safe-area-inset-bottom, 20px))',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px',
+            flex: 1,
+            overflowY: 'auto',
+          }}
+        >
           {/* Routine Name */}
           <div>
             <label style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#9CA3AF', marginBottom: '8px' }}>

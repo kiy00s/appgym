@@ -4,7 +4,6 @@ import {
   ExerciseStats,
   ExerciseHistoryEntry,
   SetType,
-  WorkoutExerciseWithDetails,
   WorkoutRoutine,
   UserSettings,
 } from '../types/workout';
@@ -135,13 +134,39 @@ export function addCustomExercise(data: {
   };
 
   all.push(newExercise);
-  localStorage.setItem(STORAGE_KEYS.EXERCISES, JSON.stringify(all));
+  safeSetItem(STORAGE_KEYS.EXERCISES, JSON.stringify(all));
   return newExercise;
+}
+
+function safeSetItem(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    console.error(`Failed to write localStorage key "${key}":`, e);
+  }
 }
 
 export function deleteCustomExercise(id: number): void {
   const all = getExercises().filter((e) => !(e.id === id && e.isCustom));
-  localStorage.setItem(STORAGE_KEYS.EXERCISES, JSON.stringify(all));
+  safeSetItem(STORAGE_KEYS.EXERCISES, JSON.stringify(all));
+
+  // Remove deleted exercise ID from any custom routines to prevent stale references
+  const customRoutines = getCustomRoutines();
+  let routinesChanged = false;
+  const cleanedRoutines = customRoutines.map((r) => {
+    if (!r.exerciseIds.includes(id)) return r;
+    routinesChanged = true;
+    const nextTargetSets = r.targetSets ? { ...r.targetSets } : undefined;
+    if (nextTargetSets) delete nextTargetSets[id];
+    return {
+      ...r,
+      exerciseIds: r.exerciseIds.filter((exId) => exId !== id),
+      targetSets: nextTargetSets,
+    };
+  });
+  if (routinesChanged) {
+    safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(cleanedRoutines));
+  }
 }
 
 export function getCompletedWorkouts(): WorkoutSession[] {
@@ -163,14 +188,14 @@ export function getWorkoutById(id: number): WorkoutSession | undefined {
 
 export function deleteWorkout(id: number): void {
   const all = getCompletedWorkouts().filter((w) => w.id !== id);
-  localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
+  safeSetItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
 }
 
 export function updateCompletedWorkout(updatedWorkout: WorkoutSession): void {
   const all = getCompletedWorkouts().map((w) =>
     w.id === updatedWorkout.id ? updatedWorkout : w
   );
-  localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
+  safeSetItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(all));
 }
 
 export function getLastPerformance(
@@ -179,11 +204,11 @@ export function getLastPerformance(
   const workouts = getCompletedWorkouts();
   for (const w of workouts) {
     const ex = w.exercises?.find((e) => e.exerciseId === exerciseId);
-    if (ex && ex.sets.some((s) => s.isCompleted)) {
+    if (ex && ex.sets.some((s) => s.isCompleted && s.reps > 0)) {
       return {
         date: w.startTime,
         sets: ex.sets
-          .filter((s) => s.isCompleted)
+          .filter((s) => s.isCompleted && s.reps > 0)
           .map((s) => ({
             weight: s.weight,
             reps: s.reps,
@@ -206,7 +231,7 @@ export function getExerciseStats(exerciseId: number): ExerciseStats {
     const ex = w.exercises?.find((e) => e.exerciseId === exerciseId);
     if (!ex) continue;
 
-    const completed = ex.sets.filter((s) => s.isCompleted);
+    const completed = ex.sets.filter((s) => s.isCompleted && s.reps > 0);
     if (completed.length === 0) continue;
 
     totalSets += completed.length;
@@ -231,7 +256,7 @@ export function getExerciseStats(exerciseId: number): ExerciseStats {
       date: w.startTime,
       maxWeight: sessionMax,
       estimated1RM: session1RM,
-      totalVolume: sessionVolume,
+      totalVolume: Math.round(sessionVolume * 10) / 10,
       sets: completed.map((s) => ({
         setNumber: s.setNumber,
         weight: s.weight,
@@ -310,7 +335,7 @@ export function finishActiveWorkout(notes?: string): WorkoutSession | null {
     ...we,
     sets: we.sets.map((s) => ({
       ...s,
-      isCompleted: s.isCompleted || s.reps > 0,
+      isCompleted: s.reps > 0,
     })),
   }));
 
@@ -324,7 +349,7 @@ export function finishActiveWorkout(notes?: string): WorkoutSession | null {
 
   const workouts = getCompletedWorkouts();
   workouts.unshift(completed);
-  localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(workouts));
+  safeSetItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(workouts));
   saveActiveWorkout(null);
 
   return completed;
@@ -468,7 +493,7 @@ export function saveCustomRoutine(data: {
       }
       return r;
     });
-    localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(updated));
+    safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(updated));
     return updated.find((r) => r.id === data.id)!;
   } else if (data.id) {
     // Save routine (e.g. customized preset) under the provided ID
@@ -482,7 +507,7 @@ export function saveCustomRoutine(data: {
       createdAt: now,
     };
     customList.unshift(newRoutine);
-    localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
+    safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
     return newRoutine;
   }
 
@@ -498,7 +523,7 @@ export function saveCustomRoutine(data: {
   };
 
   customList.unshift(newRoutine);
-  localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
+  safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
   return newRoutine;
 }
 
@@ -552,7 +577,7 @@ export function updateRoutineExerciseSets(
 
 export function deleteCustomRoutine(id: string): void {
   const customList = getCustomRoutines().filter((r) => r.id !== id);
-  localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
+  safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(customList));
 }
 
 export function exportBackupJSON(): string {
@@ -570,14 +595,14 @@ export function exportBackupJSON(): string {
 export function importBackupJSON(jsonStr: string): boolean {
   try {
     const parsed = JSON.parse(jsonStr);
-    if (Array.isArray(parsed.exercises)) {
-      localStorage.setItem(STORAGE_KEYS.EXERCISES, JSON.stringify(parsed.exercises));
+    if (Array.isArray(parsed.exercises) && parsed.exercises.length > 0) {
+      safeSetItem(STORAGE_KEYS.EXERCISES, JSON.stringify(parsed.exercises));
     }
     if (Array.isArray(parsed.workouts)) {
-      localStorage.setItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(parsed.workouts));
+      safeSetItem(STORAGE_KEYS.WORKOUTS, JSON.stringify(parsed.workouts));
     }
     if (Array.isArray(parsed.routines)) {
-      localStorage.setItem(STORAGE_KEYS.ROUTINES, JSON.stringify(parsed.routines));
+      safeSetItem(STORAGE_KEYS.ROUTINES, JSON.stringify(parsed.routines));
     }
     if (parsed.settings && (parsed.settings.gender === 'male' || parsed.settings.gender === 'female')) {
       saveUserSettings({ gender: parsed.settings.gender });

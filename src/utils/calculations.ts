@@ -11,12 +11,13 @@ export function calculate1RM(weight: number, reps: number): number {
 }
 
 /**
- * Calculates total volume in kg for a group of completed sets
+ * Calculates total volume in kg for a group of completed sets (rounded cleanly to 1 decimal place)
  */
 export function calculateVolume(sets: ExerciseSet[]): number {
-  return sets
-    .filter((s) => s.isCompleted || (s.reps > 0 && s.weight > 0))
-    .reduce((total, s) => total + (s.weight || 0) * (s.reps || 0), 0);
+  const total = sets
+    .filter((s) => (s.isCompleted || (s.reps > 0 && s.weight > 0)) && s.reps > 0)
+    .reduce((sum, s) => sum + (s.weight || 0) * (s.reps || 0), 0);
+  return Math.round(total * 10) / 10;
 }
 
 /**
@@ -66,15 +67,18 @@ export function formatWorkoutDate(isoString: string): string {
 }
 
 /**
- * Format relative date (e.g. "Today, 14:30", "Yesterday, 14:30", "3 days ago", or "19.10.26")
+ * Format relative date based on calendar days (e.g. "Today, 14:30", "Yesterday, 14:30", "3 days ago", or "19.10.26")
  */
 export function formatRelativeDate(isoString: string): string {
   try {
     const now = new Date();
     const date = new Date(isoString);
     if (Number.isNaN(date.getTime())) return isoString;
-    const diffMs = now.getTime() - date.getTime();
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+    const diffDays = Math.round((startOfToday - startOfDate) / (1000 * 60 * 60 * 24));
+
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
 
@@ -84,7 +88,7 @@ export function formatRelativeDate(isoString: string): string {
     if (diffDays === 1) {
       return `Yesterday, ${hours}:${minutes}`;
     }
-    if (diffDays < 7) {
+    if (diffDays > 1 && diffDays < 7) {
       return `${diffDays} days ago`;
     }
     return formatShortDate(date);

@@ -39,11 +39,15 @@
               console.log('SW registration skipped:', err);
             });
 
-          // Reload seamlessly when new service worker takes over
+          // Reload seamlessly only when a NEW service worker replaces an existing one (not on first install)
+          const hadController = Boolean(navigator.serviceWorker.controller);
           let refreshing = false;
           navigator.serviceWorker.addEventListener('controllerchange', () => {
-            if (!refreshing) {
+            if (hadController && !refreshing) {
               refreshing = true;
+              try {
+                localStorage.setItem('gymtracker_just_updated', '1');
+              } catch (e) {}
               window.location.reload();
             }
           });

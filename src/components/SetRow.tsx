@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trash2, Plus, Minus } from 'lucide-react';
 import { ExerciseSet, SetType } from '../types/workout';
 import { Colors } from '../constants/theme';
@@ -18,6 +18,27 @@ export const SetRow: React.FC<SetRowProps> = ({
   onUpdate,
   onDelete,
 }) => {
+  const [weightText, setWeightText] = useState(() => (set.weight > 0 ? String(set.weight) : ''));
+  const [repsText, setRepsText] = useState(() => (set.reps > 0 ? String(set.reps) : ''));
+
+  useEffect(() => {
+    const parsed = parseFloat(weightText.replace(',', '.'));
+    if (set.weight === 0 && (weightText === '' || weightText === '0' || weightText === '0.' || weightText === '0,')) {
+      return;
+    }
+    if (Number.isNaN(parsed) || parsed !== set.weight) {
+      setWeightText(set.weight > 0 ? String(set.weight) : '');
+    }
+  }, [set.weight]);
+
+  useEffect(() => {
+    const parsed = parseInt(repsText, 10);
+    if (set.reps === 0 && repsText === '') return;
+    if (Number.isNaN(parsed) || parsed !== set.reps) {
+      setRepsText(set.reps > 0 ? String(set.reps) : '');
+    }
+  }, [set.reps]);
+
   const cycleSetType = () => {
     const currentIndex = SET_TYPE_CYCLE.indexOf(set.setType);
     const nextType = SET_TYPE_CYCLE[(currentIndex + 1) % SET_TYPE_CYCLE.length];
@@ -41,14 +62,16 @@ export const SetRow: React.FC<SetRowProps> = ({
 
   const handleStepWeight = (delta: number) => {
     const current = Number(set.weight) || 0;
-    const next = Math.max(0, Math.round((current + delta) * 10) / 10);
-    onUpdate({ weight: next, isCompleted: true });
+    const next = Math.max(0, Math.round((current + delta) * 100) / 100);
+    setWeightText(next > 0 ? String(next) : '');
+    onUpdate({ weight: next, isCompleted: (Number(set.reps) || 0) > 0 });
   };
 
   const handleStepReps = (delta: number) => {
     const current = Number(set.reps) || 0;
     const next = Math.max(0, current + delta);
-    onUpdate({ reps: next, isCompleted: true });
+    setRepsText(next > 0 ? String(next) : '');
+    onUpdate({ reps: next, isCompleted: next > 0 });
   };
 
   const moveCursorToEnd = (
@@ -155,18 +178,26 @@ export const SetRow: React.FC<SetRowProps> = ({
         <input
           type="text"
           inputMode="decimal"
-          value={set.weight > 0 ? set.weight : ''}
+          value={weightText}
           placeholder="0"
           onFocus={moveCursorToEnd}
           onClick={moveCursorToEnd}
+          onBlur={() => {
+            setWeightText(set.weight > 0 ? String(set.weight) : '');
+          }}
           onChange={(e) => {
-            const raw = e.target.value.replace(',', '.');
-            if (raw === '') {
-              onUpdate({ weight: 0, isCompleted: true });
+            const raw = e.target.value;
+            if (!/^[0-9]*[.,]?[0-9]*$/.test(raw)) return;
+            setWeightText(raw);
+            const normalized = raw.replace(',', '.');
+            if (normalized === '' || normalized === '.') {
+              onUpdate({ weight: 0, isCompleted: (Number(set.reps) || 0) > 0 });
               return;
             }
-            const val = parseFloat(raw);
-            onUpdate({ weight: isNaN(val) ? 0 : val, isCompleted: true });
+            const val = parseFloat(normalized);
+            if (!Number.isNaN(val)) {
+              onUpdate({ weight: Math.max(0, val), isCompleted: (Number(set.reps) || 0) > 0 });
+            }
           }}
           style={{
             flex: 1,
@@ -244,18 +275,25 @@ export const SetRow: React.FC<SetRowProps> = ({
         <input
           type="text"
           inputMode="numeric"
-          value={set.reps > 0 ? set.reps : ''}
+          value={repsText}
           placeholder="0"
           onFocus={moveCursorToEnd}
           onClick={moveCursorToEnd}
+          onBlur={() => {
+            setRepsText(set.reps > 0 ? String(set.reps) : '');
+          }}
           onChange={(e) => {
             const raw = e.target.value;
+            if (!/^[0-9]*$/.test(raw)) return;
+            setRepsText(raw);
             if (raw === '') {
-              onUpdate({ reps: 0, isCompleted: true });
+              onUpdate({ reps: 0, isCompleted: false });
               return;
             }
             const val = parseInt(raw, 10);
-            onUpdate({ reps: isNaN(val) ? 0 : Math.max(0, val), isCompleted: true });
+            if (!Number.isNaN(val)) {
+              onUpdate({ reps: Math.max(0, val), isCompleted: val > 0 });
+            }
           }}
           style={{
             flex: 1,

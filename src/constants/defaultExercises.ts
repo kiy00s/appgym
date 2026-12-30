@@ -78,6 +78,8 @@ export const EXERCISE_CATEGORIES = [
   'Shoulders',
   'Arms',
   'Core',
+  'Full Body',
+  'Other',
 ] as const;
 
 export type ExerciseCategoryFilter = typeof EXERCISE_CATEGORIES[number];

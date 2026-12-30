@@ -1,7 +1,7 @@
 import React from 'react';
 import { Calendar, ChevronRight } from 'lucide-react';
 import { getCompletedWorkouts } from '../../db/storage';
-import { formatWorkoutDate } from '../../utils/calculations';
+import { formatWorkoutDate, calculateVolume } from '../../utils/calculations';
 
 interface HistoryTabProps {
   onSelectWorkout: (workoutId: number) => void;
@@ -31,11 +31,8 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {completedWorkouts.map((w) => {
             const allSets = w.exercises?.flatMap((e) => e.sets) || [];
-            const completedSets = allSets.filter((s) => s.isCompleted);
-            const totalVolume = allSets.reduce(
-              (sum, s) => sum + (s.isCompleted ? (s.weight || 0) * (s.reps || 0) : 0),
-              0
-            );
+            const completedSets = allSets.filter((s) => s.isCompleted && s.reps > 0);
+            const totalVolume = calculateVolume(allSets);
 
             return (
               <div

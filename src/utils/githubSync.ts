@@ -246,9 +246,20 @@ export async function restoreFromGitHubGist(tokenOverride?: string): Promise<Res
       'X-GitHub-Api-Version': '2022-11-28',
     };
 
-    const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+    let res = await fetch(`https://api.github.com/gists/${gistId}`, {
       headers,
     });
+
+    // If stored gistId no longer exists (404), search for another backup gist on this account
+    if (res.status === 404 && currentConfig.gistId.trim()) {
+      const foundId = await findExistingBackupGist(token);
+      if (foundId && foundId !== gistId) {
+        gistId = foundId;
+        res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers,
+        });
+      }
+    }
 
     if (!res.ok) {
       return {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { addCustomExercise } from '../db/storage';
 import { MuscleGroup, EquipmentType } from '../types/workout';
@@ -40,6 +40,15 @@ export const NewExerciseModal: React.FC<NewExerciseModalProps> = ({
   const [category, setCategory] = useState<MuscleGroup>('Chest');
   const [equipment, setEquipment] = useState<EquipmentType>('Barbell');
   const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setCategory('Chest');
+      setEquipment('Barbell');
+      setNotes('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

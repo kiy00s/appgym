@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Plus, Trash2, Check, BookmarkPlus } from 'lucide-react';
 import { WorkoutExerciseWithDetails } from '../types/workout';
 import { SetRow } from './SetRow';
@@ -7,25 +7,27 @@ import { getRoutineById } from '../db/storage';
 
 interface WorkoutExerciseCardProps {
   item: WorkoutExerciseWithDetails;
-  onSelectExercise: (exerciseId: number) => void;
 }
 
-export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
-  item,
-  onSelectExercise,
-}) => {
+export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({ item }) => {
   const {
     activeWorkout,
     removeExercise,
     addSet,
     updateSet,
     removeSet,
-    toggleSetCompleted,
     updateActiveRoutineExerciseSets,
     addExerciseToActiveRoutine,
   } = useWorkout();
 
   const [savedFeedback, setSavedFeedback] = useState(false);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    };
+  }, []);
 
   const routine = activeWorkout?.routineId ? getRoutineById(activeWorkout.routineId) : null;
   const isExerciseInRoutine = routine ? routine.exerciseIds.includes(item.exercise.id) : false;
@@ -39,7 +41,8 @@ export const WorkoutExerciseCard: React.FC<WorkoutExerciseCardProps> = ({
       addExerciseToActiveRoutine(item.exercise.id, setsCount);
     }
     setSavedFeedback(true);
-    setTimeout(() => setSavedFeedback(false), 2000);
+    if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = setTimeout(() => setSavedFeedback(false), 2000);
   };
 
   return (

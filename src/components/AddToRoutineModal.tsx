@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BookmarkPlus, Layers, X, Check } from 'lucide-react';
+import { BookmarkPlus, Layers, Check } from 'lucide-react';
 
 export interface AddToRoutinePromptData {
   exerciseId: number;
@@ -35,6 +35,7 @@ export const AddToRoutineModal: React.FC<AddToRoutineModalProps> = ({
 
   return (
     <div
+      onClick={onClose}
       style={{
         position: 'fixed',
         inset: 0,
@@ -47,6 +48,7 @@ export const AddToRoutineModal: React.FC<AddToRoutineModalProps> = ({
       }}
     >
       <div
+        onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: '#191C24',
           border: '1px solid #282C37',

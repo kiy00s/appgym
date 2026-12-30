@@ -41,6 +41,265 @@ interface WorkoutDetailModalProps {
 
 const SET_TYPES: SetType[] = ['normal', 'warmup', 'drop', 'failure'];
 
+interface HistoryEditSetRowProps {
+  set: ExerciseSet;
+  index: number;
+  onUpdate: (updates: Partial<ExerciseSet>) => void;
+  onRemove: () => void;
+  onFocusAtEnd: (e: React.SyntheticEvent<HTMLInputElement>) => void;
+}
+
+const HistoryEditSetRow: React.FC<HistoryEditSetRowProps> = ({
+  set,
+  index,
+  onUpdate,
+  onRemove,
+  onFocusAtEnd,
+}) => {
+  const [weightText, setWeightText] = useState(() => (set.weight > 0 ? String(set.weight) : ''));
+  const [repsText, setRepsText] = useState(() => (set.reps > 0 ? String(set.reps) : ''));
+
+  useEffect(() => {
+    const parsed = parseFloat(weightText.replace(',', '.'));
+    if (set.weight === 0 && (weightText === '' || weightText === '0' || weightText === '0.' || weightText === '0,')) {
+      return;
+    }
+    if (Number.isNaN(parsed) || parsed !== set.weight) {
+      setWeightText(set.weight > 0 ? String(set.weight) : '');
+    }
+  }, [set.weight]);
+
+  useEffect(() => {
+    const parsed = parseInt(repsText, 10);
+    if (set.reps === 0 && repsText === '') return;
+    if (Number.isNaN(parsed) || parsed !== set.reps) {
+      setRepsText(set.reps > 0 ? String(set.reps) : '');
+    }
+  }, [set.reps]);
+
+  return (
+    <div
+      style={{
+        display: 'grid',
+        gridTemplateColumns: '34px 1fr 1fr 30px',
+        gap: '6px',
+        alignItems: 'center',
+      }}
+    >
+      {/* Set Type Toggle */}
+      <button
+        type="button"
+        onClick={() => {
+          const nextType = SET_TYPES[(SET_TYPES.indexOf(set.setType) + 1) % SET_TYPES.length];
+          onUpdate({ setType: nextType });
+        }}
+        style={{
+          height: '34px',
+          borderRadius: '8px',
+          border: '1px solid #282C37',
+          backgroundColor: '#16181F',
+          color: '#F3F4F6',
+          fontWeight: 800,
+          fontSize: '12px',
+          cursor: 'pointer',
+        }}
+      >
+        {set.setType === 'normal'
+          ? index + 1
+          : set.setType === 'warmup'
+          ? 'W'
+          : set.setType === 'drop'
+          ? 'D'
+          : 'F'}
+      </button>
+
+      {/* Weight Stepper */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          backgroundColor: '#16181F',
+          border: '1px solid #282C37',
+          borderRadius: '8px',
+          height: '34px',
+          overflow: 'hidden',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const next = Math.max(0, Number((set.weight - 2.5).toFixed(2)));
+            setWeightText(next > 0 ? String(next) : '');
+            onUpdate({ weight: next });
+          }}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#9CA3AF',
+            padding: '0 7px',
+            height: '100%',
+            cursor: 'pointer',
+          }}
+        >
+          <Minus size={13} />
+        </button>
+        <input
+          type="text"
+          inputMode="decimal"
+          value={weightText}
+          placeholder="0"
+          onFocus={onFocusAtEnd}
+          onClick={onFocusAtEnd}
+          onBlur={() => setWeightText(set.weight > 0 ? String(set.weight) : '')}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (!/^[0-9]*[.,]?[0-9]*$/.test(raw)) return;
+            setWeightText(raw);
+            const normalized = raw.replace(',', '.');
+            if (normalized === '' || normalized === '.') {
+              onUpdate({ weight: 0 });
+              return;
+            }
+            const val = parseFloat(normalized);
+            if (!Number.isNaN(val)) {
+              onUpdate({ weight: Math.max(0, val) });
+            }
+          }}
+          style={{
+            width: '100%',
+            background: 'none',
+            border: 'none',
+            color: '#F3F4F6',
+            textAlign: 'center',
+            fontWeight: 800,
+            fontSize: '13px',
+            outline: 'none',
+            minWidth: 0,
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            const next = Number((set.weight + 2.5).toFixed(2));
+            setWeightText(next > 0 ? String(next) : '');
+            onUpdate({ weight: next });
+          }}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#10B981',
+            padding: '0 7px',
+            height: '100%',
+            cursor: 'pointer',
+          }}
+        >
+          <Plus size={13} />
+        </button>
+      </div>
+
+      {/* Reps Stepper */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          backgroundColor: '#16181F',
+          border: '1px solid #282C37',
+          borderRadius: '8px',
+          height: '34px',
+          overflow: 'hidden',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            const next = Math.max(0, set.reps - 1);
+            setRepsText(next > 0 ? String(next) : '');
+            onUpdate({ reps: next, isCompleted: next > 0 });
+          }}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#9CA3AF',
+            padding: '0 7px',
+            height: '100%',
+            cursor: 'pointer',
+          }}
+        >
+          <Minus size={13} />
+        </button>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={repsText}
+          placeholder="0"
+          onFocus={onFocusAtEnd}
+          onClick={onFocusAtEnd}
+          onBlur={() => setRepsText(set.reps > 0 ? String(set.reps) : '')}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (!/^[0-9]*$/.test(raw)) return;
+            setRepsText(raw);
+            if (raw === '') {
+              onUpdate({ reps: 0, isCompleted: false });
+              return;
+            }
+            const val = parseInt(raw, 10);
+            if (!Number.isNaN(val)) {
+              onUpdate({ reps: Math.max(0, val), isCompleted: val > 0 });
+            }
+          }}
+          style={{
+            width: '100%',
+            background: 'none',
+            border: 'none',
+            color: '#F3F4F6',
+            textAlign: 'center',
+            fontWeight: 800,
+            fontSize: '13px',
+            outline: 'none',
+            minWidth: 0,
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => {
+            const next = set.reps + 1;
+            setRepsText(String(next));
+            onUpdate({ reps: next, isCompleted: true });
+          }}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: '#10B981',
+            padding: '0 7px',
+            height: '100%',
+            cursor: 'pointer',
+          }}
+        >
+          <Plus size={13} />
+        </button>
+      </div>
+
+      {/* Delete Set */}
+      <button
+        type="button"
+        onClick={onRemove}
+        style={{
+          background: 'none',
+          border: 'none',
+          color: '#6B7280',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <X size={16} />
+      </button>
+    </div>
+  );
+};
+
 export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
   workoutId,
   zIndex = 100,
@@ -58,6 +317,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
 
   // Exercise picker state (either for replacing a specific exercise or adding new exercises)
   const [replacingWorkoutExerciseId, setReplacingWorkoutExerciseId] = useState<number | null>(null);
+  const [isReplacePickerOpen, setIsReplacePickerOpen] = useState(false);
   const [isAddExercisePickerOpen, setIsAddExercisePickerOpen] = useState(false);
   const [isNewExerciseOpen, setIsNewExerciseOpen] = useState(false);
 
@@ -67,7 +327,9 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       setWorkout(found);
       setIsEditing(false);
       setReplacingWorkoutExerciseId(null);
+      setIsReplacePickerOpen(false);
       setIsAddExercisePickerOpen(false);
+      setIsNewExerciseOpen(false);
       if (found) {
         setEditTitle(found.title);
         setEditNotes(found.notes || '');
@@ -113,7 +375,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       sets: ex.sets.map((s, sIdx) => ({
         ...s,
         setNumber: sIdx + 1,
-        isCompleted: true,
+        isCompleted: s.reps > 0,
       })),
     }));
 
@@ -170,6 +432,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       triggerCloudSyncIfEnabled();
     }
     setReplacingWorkoutExerciseId(null);
+    setIsReplacePickerOpen(false);
   };
 
   // Edit Mode helpers
@@ -477,7 +740,10 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
             {isEditing && (
               <button
                 type="button"
-                onClick={() => setIsAddExercisePickerOpen(true)}
+                onClick={() => {
+                  setReplacingWorkoutExerciseId(null);
+                  setIsAddExercisePickerOpen(true);
+                }}
                 className="btn-secondary"
                 style={{ padding: '6px 12px', fontSize: '12px' }}
               >
@@ -519,7 +785,10 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
                     <button
                       type="button"
-                      onClick={() => setReplacingWorkoutExerciseId(item.id)}
+                      onClick={() => {
+                        setReplacingWorkoutExerciseId(item.id);
+                        setIsReplacePickerOpen(true);
+                      }}
                       title="Change exercise (keep sets)"
                       style={{
                         backgroundColor: '#16181F',
@@ -613,211 +882,14 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
                     </div>
 
                     {item.sets.map((s, sIdx) => (
-                      <div
+                      <HistoryEditSetRow
                         key={s.id ?? sIdx}
-                        style={{
-                          display: 'grid',
-                          gridTemplateColumns: '34px 1fr 1fr 30px',
-                          gap: '6px',
-                          alignItems: 'center',
-                        }}
-                      >
-                        {/* Set Type Toggle */}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const nextType =
-                              SET_TYPES[(SET_TYPES.indexOf(s.setType) + 1) % SET_TYPES.length];
-                            handleUpdateSet(item.id, sIdx, { setType: nextType });
-                          }}
-                          style={{
-                            height: '34px',
-                            borderRadius: '8px',
-                            border: '1px solid #282C37',
-                            backgroundColor: '#16181F',
-                            color: '#F3F4F6',
-                            fontWeight: 800,
-                            fontSize: '12px',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {s.setType === 'normal'
-                            ? sIdx + 1
-                            : s.setType === 'warmup'
-                            ? 'W'
-                            : s.setType === 'drop'
-                            ? 'D'
-                            : 'F'}
-                        </button>
-
-                        {/* Weight Stepper */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            backgroundColor: '#16181F',
-                            border: '1px solid #282C37',
-                            borderRadius: '8px',
-                            height: '34px',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateSet(item.id, sIdx, {
-                                weight: Math.max(0, Number((s.weight - 2.5).toFixed(2))),
-                              })
-                            }
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#9CA3AF',
-                              padding: '0 7px',
-                              height: '100%',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Minus size={13} />
-                          </button>
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={s.weight === 0 ? '' : String(s.weight)}
-                            placeholder="0"
-                            onFocus={handleFocusAtEnd}
-                            onClick={handleFocusAtEnd}
-                            onChange={(e) => {
-                              const raw = e.target.value.replace(',', '.');
-                              const val = raw === '' ? 0 : parseFloat(raw);
-                              if (!Number.isNaN(val)) {
-                                handleUpdateSet(item.id, sIdx, { weight: val });
-                              }
-                            }}
-                            style={{
-                              width: '100%',
-                              background: 'none',
-                              border: 'none',
-                              color: '#F3F4F6',
-                              textAlign: 'center',
-                              fontWeight: 800,
-                              fontSize: '13px',
-                              outline: 'none',
-                              minWidth: 0,
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateSet(item.id, sIdx, {
-                                weight: Number((s.weight + 2.5).toFixed(2)),
-                              })
-                            }
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#10B981',
-                              padding: '0 7px',
-                              height: '100%',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-
-                        {/* Reps Stepper */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            backgroundColor: '#16181F',
-                            border: '1px solid #282C37',
-                            borderRadius: '8px',
-                            height: '34px',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateSet(item.id, sIdx, {
-                                reps: Math.max(0, s.reps - 1),
-                              })
-                            }
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#9CA3AF',
-                              padding: '0 7px',
-                              height: '100%',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Minus size={13} />
-                          </button>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            value={s.reps === 0 ? '' : String(s.reps)}
-                            placeholder="0"
-                            onFocus={handleFocusAtEnd}
-                            onClick={handleFocusAtEnd}
-                            onChange={(e) => {
-                              const val = e.target.value === '' ? 0 : parseInt(e.target.value, 10);
-                              if (!Number.isNaN(val)) {
-                                handleUpdateSet(item.id, sIdx, { reps: val });
-                              }
-                            }}
-                            style={{
-                              width: '100%',
-                              background: 'none',
-                              border: 'none',
-                              color: '#F3F4F6',
-                              textAlign: 'center',
-                              fontWeight: 800,
-                              fontSize: '13px',
-                              outline: 'none',
-                              minWidth: 0,
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleUpdateSet(item.id, sIdx, {
-                                reps: s.reps + 1,
-                              })
-                            }
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#10B981',
-                              padding: '0 7px',
-                              height: '100%',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-
-                        {/* Delete Set */}
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveSetFromExercise(item.id, sIdx)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: '#6B7280',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}
-                        >
-                          <X size={16} />
-                        </button>
-                      </div>
+                        set={s}
+                        index={sIdx}
+                        onUpdate={(updates) => handleUpdateSet(item.id, sIdx, updates)}
+                        onRemove={() => handleRemoveSetFromExercise(item.id, sIdx)}
+                        onFocusAtEnd={handleFocusAtEnd}
+                      />
                     ))}
 
                     <button
@@ -919,7 +991,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
 
       {/* Picker for Replacing a Single Exercise (keeps existing sets intact) */}
       <ExercisePickerModal
-        isOpen={replacingWorkoutExerciseId !== null}
+        isOpen={isReplacePickerOpen && replacingWorkoutExerciseId !== null}
         zIndex={zIndex + 20}
         multiSelect={false}
         selectedIds={
@@ -929,7 +1001,7 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
                 .map((e) => e.exerciseId)
             : []
         }
-        onClose={() => setReplacingWorkoutExerciseId(null)}
+        onClose={() => setIsReplacePickerOpen(false)}
         onSelectExercise={handleReplaceExercise}
         onOpenCreateNew={() => {
           setIsNewExerciseOpen(true);
@@ -954,7 +1026,10 @@ export const WorkoutDetailModal: React.FC<WorkoutDetailModalProps> = ({
       <NewExerciseModal
         isOpen={isNewExerciseOpen}
         zIndex={zIndex + 30}
-        onClose={() => setIsNewExerciseOpen(false)}
+        onClose={() => {
+          setIsNewExerciseOpen(false);
+          setReplacingWorkoutExerciseId(null);
+        }}
         onCreated={(newId) => {
           if (replacingWorkoutExerciseId !== null) {
             handleReplaceExercise(newId);

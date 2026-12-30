@@ -9,6 +9,7 @@ interface ExerciseDetailModalProps {
   zIndex?: number;
   onClose: () => void;
   onStartWorkoutWithExercise: (exerciseId: number) => void;
+  onAddedToActiveWorkout?: () => void;
   onDeleted?: () => void;
 }
 
@@ -17,6 +18,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
   zIndex = 130,
   onClose,
   onStartWorkoutWithExercise,
+  onAddedToActiveWorkout,
   onDeleted,
 }) => {
   const { activeWorkout, addExercise } = useWorkout();
@@ -41,6 +43,7 @@ export const ExerciseDetailModal: React.FC<ExerciseDetailModalProps> = ({
     if (activeWorkout) {
       addExercise(exercise.id);
       onClose();
+      onAddedToActiveWorkout?.();
     } else {
       onStartWorkoutWithExercise(exercise.id);
       onClose();

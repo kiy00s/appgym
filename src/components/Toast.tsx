@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { CheckCircle2, X } from 'lucide-react';
 
 interface ToastProps {
@@ -16,15 +16,18 @@ export const Toast: React.FC<ToastProps> = ({
   durationMs = 5000,
   onClose,
 }) => {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!isOpen) return;
 
     const timer = setTimeout(() => {
-      onClose();
+      onCloseRef.current();
     }, durationMs);
 
     return () => clearTimeout(timer);
-  }, [isOpen, durationMs, onClose]);
+  }, [isOpen, durationMs]);
 
   if (!isOpen) return null;
 

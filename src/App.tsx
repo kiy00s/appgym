@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useWorkout } from './context/WorkoutContext';
 import {
   getExercises,
@@ -56,7 +56,16 @@ export const App: React.FC = () => {
   const [pendingRoutinePrompt, setPendingRoutinePrompt] = useState<AddToRoutinePromptData | null>(null);
   const [isGitHubSyncOpen, setIsGitHubSyncOpen] = useState(false);
   const [showUpdateToast, setShowUpdateToast] = useState(() => isAppJustUpdated());
-  const [routinesVersion, setRoutinesVersion] = useState(0);
+  const [dataVersion, setDataVersion] = useState(0);
+
+  const triggerDataRefresh = useCallback(() => {
+    refreshState();
+    setDataVersion((v) => v + 1);
+  }, [refreshState]);
+
+  const handleCloseUpdateToast = useCallback(() => {
+    setShowUpdateToast(false);
+  }, []);
 
   // Workout Action Handlers
   const handleStartWorkout = (title?: string) => {
@@ -78,8 +87,14 @@ export const App: React.FC = () => {
   };
 
   const handleStartWithExercise = (exerciseId: number) => {
+    setSelectedWorkoutId(null);
     startWorkout();
     addExercise(exerciseId);
+    setIsActiveModalOpen(true);
+  };
+
+  const handleAddedToActiveWorkout = () => {
+    setSelectedWorkoutId(null);
     setIsActiveModalOpen(true);
   };
 
@@ -115,8 +130,7 @@ export const App: React.FC = () => {
   const handleDeleteRoutine = (id: string, title: string) => {
     if (confirm(`Are you sure you want to delete routine "${title}"?`)) {
       deleteCustomRoutine(id);
-      setRoutinesVersion((v) => v + 1);
-      refreshState();
+      triggerDataRefresh();
     }
   };
 
@@ -124,10 +138,7 @@ export const App: React.FC = () => {
     <div className="app-viewport">
       {/* Top Header with Title and Settings */}
       <AppHeader
-        onDataRestored={() => {
-          refreshState();
-          setRoutinesVersion((v) => v + 1);
-        }}
+        onDataRestored={triggerDataRefresh}
         onOpenGitHubSync={() => setIsGitHubSyncOpen(true)}
       />
 
@@ -135,7 +146,7 @@ export const App: React.FC = () => {
       <main style={{ padding: '16px', flex: 1 }}>
         {activeTab === 'workout' && (
           <WorkoutTab
-            key={`workout-${routinesVersion}`}
+            key={`workout-${dataVersion}`}
             activeWorkout={activeWorkout}
             onResumeWorkout={() => setIsActiveModalOpen(true)}
             onStartEmptyWorkout={() => handleStartWorkout()}
@@ -147,7 +158,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'routines' && (
           <RoutinesTab
-            key={`routines-${routinesVersion}`}
+            key={`routines-${dataVersion}`}
             onOpenNewRoutine={handleOpenNewRoutine}
             onOpenEditRoutine={handleOpenEditRoutine}
             onDeleteRoutine={handleDeleteRoutine}
@@ -157,7 +168,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'exercises' && (
           <ExercisesTab
-            key={`exercises-${routinesVersion}`}
+            key={`exercises-${dataVersion}`}
             onSelectExercise={(id) => setSelectedExerciseId(id)}
             onOpenCreateExercise={() => setIsNewExerciseOpen(true)}
           />
@@ -165,7 +176,7 @@ export const App: React.FC = () => {
 
         {activeTab === 'history' && (
           <HistoryTab
-            key={`history-${routinesVersion}`}
+            key={`history-${dataVersion}`}
             onSelectWorkout={(id) => setSelectedWorkoutId(id)}
             onStartWorkout={() => handleStartWorkout()}
           />
@@ -181,7 +192,6 @@ export const App: React.FC = () => {
         isOpen={isActiveModalOpen}
         onClose={() => setIsActiveModalOpen(false)}
         onOpenExercisePicker={() => setIsExercisePickerOpen(true)}
-        onSelectExercise={(id) => setSelectedExerciseId(id)}
       />
 
       <ExercisePickerModal
@@ -192,7 +202,13 @@ export const App: React.FC = () => {
         onToggleExercise={(id) => {
           const existing = activeWorkout?.exercises?.find((e) => e.exerciseId === id);
           if (existing) {
-            removeExercise(existing.id);
+            const hasModifiedSets = existing.sets.some((s) => s.isCompleted);
+            if (
+              !hasModifiedSets ||
+              confirm(`Remove "${existing.exercise.name}" and its logged sets from this workout?`)
+            ) {
+              removeExercise(existing.id);
+            }
           } else {
             handleAddExerciseFromPicker(id);
           }
@@ -205,7 +221,7 @@ export const App: React.FC = () => {
         isOpen={isNewExerciseOpen}
         onClose={() => setIsNewExerciseOpen(false)}
         onCreated={(id) => {
-          if (activeWorkout) {
+          if (activeWorkout && isActiveModalOpen) {
             addExercise(id);
             if (activeWorkout.routineId) {
               const routine = getRoutineById(activeWorkout.routineId);
@@ -222,7 +238,7 @@ export const App: React.FC = () => {
               }
             }
           }
-          refreshState();
+          triggerDataRefresh();
         }}
       />
 
@@ -232,8 +248,7 @@ export const App: React.FC = () => {
         onClose={() => setIsCreateRoutineOpen(false)}
         onSaved={(savedRoutine) => {
           syncActiveWorkoutWithRoutine(savedRoutine);
-          setRoutinesVersion((v) => v + 1);
-          refreshState();
+          triggerDataRefresh();
         }}
       />
 
@@ -241,10 +256,7 @@ export const App: React.FC = () => {
         workoutId={selectedWorkoutId}
         zIndex={100}
         onClose={() => setSelectedWorkoutId(null)}
-        onDeleted={() => {
-          setRoutinesVersion((v) => v + 1);
-          refreshState();
-        }}
+        onDeleted={triggerDataRefresh}
         onSelectExercise={(id) => setSelectedExerciseId(id)}
       />
 
@@ -253,10 +265,8 @@ export const App: React.FC = () => {
         zIndex={130}
         onClose={() => setSelectedExerciseId(null)}
         onStartWorkoutWithExercise={handleStartWithExercise}
-        onDeleted={() => {
-          setRoutinesVersion((v) => v + 1);
-          refreshState();
-        }}
+        onAddedToActiveWorkout={handleAddedToActiveWorkout}
+        onDeleted={triggerDataRefresh}
       />
 
       <AddToRoutineModal
@@ -270,6 +280,7 @@ export const App: React.FC = () => {
             } else {
               addExerciseToActiveRoutine(pendingRoutinePrompt.exerciseId, targetSetsCount);
             }
+            setDataVersion((v) => v + 1);
           }
           setPendingRoutinePrompt(null);
         }}
@@ -278,14 +289,14 @@ export const App: React.FC = () => {
       <GitHubSyncModal
         isOpen={isGitHubSyncOpen}
         onClose={() => setIsGitHubSyncOpen(false)}
-        onDataRestored={refreshState}
+        onDataRestored={triggerDataRefresh}
       />
 
       <Toast
         isOpen={showUpdateToast}
         title="App Updated!"
         message="Successfully refreshed to the latest version."
-        onClose={() => setShowUpdateToast(false)}
+        onClose={handleCloseUpdateToast}
       />
     </div>
   );

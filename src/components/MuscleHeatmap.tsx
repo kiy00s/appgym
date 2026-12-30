@@ -136,8 +136,11 @@ function getExerciseMuscleWeights(
   if (cat === 'core') {
     return { abs: 1.0 };
   }
+  if (cat === 'full body') {
+    return { chest: 0.7, lats: 0.7, quads: 0.7, hamstrings: 0.6, glutes: 0.6, frontShoulders: 0.6, abs: 0.6 };
+  }
 
-  return { abs: 0.5, chest: 0.5, lats: 0.5, quads: 0.5 };
+  return {};
 }
 
 function getMuscleFill(intensity: number): string {

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gymtracker-v2';
+const CACHE_NAME = 'gymtracker-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -20,6 +20,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
 
+  // Never intercept or cache cross-origin requests (e.g., GitHub API Gist sync)
+  if (url.origin !== self.location.origin) return;
+
   // For HTML navigation requests: Network-first, fallback to cache (offline support)
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/')) {
     event.respondWith(
@@ -36,7 +39,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For static assets: Cache-first with background revalidation
+  // For same-origin static assets: Cache-first with background revalidation
   event.respondWith(
     caches.match(event.request).then((cached) => {
       const networked = fetch(event.request)
@@ -47,7 +50,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response('', { status: 503, statusText: 'Offline' }));
 
       return cached || networked;
     })

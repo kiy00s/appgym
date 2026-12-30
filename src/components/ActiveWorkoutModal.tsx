@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronDown, Plus, Edit2, Check, Dumbbell, Trophy, Layers, X } from 'lucide-react';
+import { ChevronDown, Plus, Edit2, Check, Dumbbell, Trophy, Layers } from 'lucide-react';
 import { useWorkout } from '../context/WorkoutContext';
 import { WorkoutExerciseCard } from './WorkoutExerciseCard';
 import { RoutinePickerModal } from './RoutinePickerModal';
@@ -11,14 +11,12 @@ interface ActiveWorkoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenExercisePicker: () => void;
-  onSelectExercise: (exerciseId: number) => void;
 }
 
 export const ActiveWorkoutModal: React.FC<ActiveWorkoutModalProps> = ({
   isOpen,
   onClose,
   onOpenExercisePicker,
-  onSelectExercise,
 }) => {
   const {
     activeWorkout,
@@ -325,14 +323,17 @@ export const ActiveWorkoutModal: React.FC<ActiveWorkoutModalProps> = ({
       </div>
 
       {/* Exercises List */}
-      <div style={{ padding: '16px', flex: 1, overflowY: 'auto' }}>
+      <div
+        style={{
+          padding: '16px',
+          paddingBottom: 'max(28px, env(safe-area-inset-bottom, 24px))',
+          flex: 1,
+          overflowY: 'auto',
+        }}
+      >
         {activeWorkout.exercises && activeWorkout.exercises.length > 0 ? (
           activeWorkout.exercises.map((item) => (
-            <WorkoutExerciseCard
-              key={item.id}
-              item={item}
-              onSelectExercise={onSelectExercise}
-            />
+            <WorkoutExerciseCard key={item.id} item={item} />
           ))
         ) : (
           <div style={{ textAlign: 'center', padding: '30px 16px', color: '#6B7280' }}>

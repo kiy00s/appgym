@@ -18,7 +18,8 @@ export const RoutinesTab: React.FC<RoutinesTabProps> = ({
   onStartRoutine,
 }) => {
   const [customRoutines, setCustomRoutines] = useState<WorkoutRoutine[]>(() => getCustomRoutines());
-  const defaultRoutines = getDefaultRoutines();
+  const customIds = new Set(customRoutines.map((r) => r.id));
+  const defaultRoutines = getDefaultRoutines().filter((d) => !customIds.has(d.id));
   const allExercises = getExercises();
 
   // Sync routines when rendered or updated

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Layers, Search, Play, Dumbbell } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Layers, Search, Play } from 'lucide-react';
 import { WorkoutRoutine } from '../types/workout';
 import { getRoutines, getExercises } from '../db/storage';
 import { getRoutineExerciseNames, getTotalRoutineSets } from '../utils/routineUtils';
@@ -18,6 +18,12 @@ export const RoutinePickerModal: React.FC<RoutinePickerModalProps> = ({
   onSelectRoutine,
 }) => {
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSearch('');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 

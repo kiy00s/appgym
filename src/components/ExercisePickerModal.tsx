@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, Search, Plus, Check } from 'lucide-react';
 import { getExercises } from '../db/storage';
 import { Exercise } from '../types/workout';
@@ -27,6 +27,13 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
 }) => {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+
+  useEffect(() => {
+    if (isOpen) {
+      setSearch('');
+      setSelectedCategory('All');
+    }
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -285,7 +292,7 @@ export const ExercisePickerModal: React.FC<ExercisePickerModalProps> = ({
               right: 0,
               backgroundColor: '#111318',
               borderTop: '1px solid #232733',
-              padding: '12px 0 4px',
+              padding: '12px 0 max(12px, env(safe-area-inset-bottom, 16px))',
               marginTop: '10px',
             }}
           >

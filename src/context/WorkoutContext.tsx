@@ -41,6 +41,12 @@ interface WorkoutContextType {
 
 const WorkoutContext = createContext<WorkoutContextType | undefined>(undefined);
 
+let idCounter = 0;
+function nextUniqueId(): number {
+  idCounter = (idCounter + 1) % 1000;
+  return Date.now() * 1000 + idCounter;
+}
+
 export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeWorkout, setActiveWorkout] = useState<WorkoutSession | null>(getActiveWorkout());
 
@@ -65,14 +71,14 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const lastPerf = getLastPerformance(exId);
       const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
       const initialReps = lastPerf?.sets[0]?.reps ?? 10;
-      const weId = Date.now() + idx * 10;
+      const weId = nextUniqueId();
 
       const setsCount = routine.targetSets?.[exId] ?? (lastPerf?.sets.length ? Math.min(lastPerf.sets.length, 3) : 3);
       const sets: ExerciseSet[] = [];
       for (let s = 1; s <= setsCount; s++) {
         const prevSet = lastPerf?.sets[s - 1];
         sets.push({
-          id: weId * 100 + s,
+          id: nextUniqueId(),
           workoutExerciseId: weId,
           setNumber: s,
           setType: prevSet?.setType ?? 'normal',
@@ -120,12 +126,14 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveWorkout(null);
   };
 
-  const updateTitle = (title: string): void => {
-    if (!activeWorkout) return;
-    const updated: WorkoutSession = { ...activeWorkout, title: title.trim() };
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
+  const updateTitle = useCallback((title: string): void => {
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const updated: WorkoutSession = { ...currentWorkout, title: title.trim() };
+      saveActiveWorkout(updated);
+      return updated;
+    });
+  }, []);
 
   const addExercise = useCallback((exerciseId: number): void => {
     const exData = getExerciseById(exerciseId);
@@ -134,7 +142,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setActiveWorkout((currentWorkout) => {
       if (!currentWorkout) return null;
       const existingExercises = currentWorkout.exercises || [];
-      const weId = Date.now() + Math.floor(Math.random() * 1000);
+      const weId = nextUniqueId();
       const lastPerf = getLastPerformance(exerciseId);
 
       const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
@@ -149,7 +157,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         lastPerformance: lastPerf,
         sets: [
           {
-            id: weId * 100 + 1,
+            id: nextUniqueId(),
             workoutExerciseId: weId,
             setNumber: 1,
             setType: 'normal',
@@ -182,91 +190,108 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, []);
 
-  const addSet = (workoutExerciseId: number): void => {
-    if (!activeWorkout) return;
-    const updatedExercises = (activeWorkout.exercises || []).map((ex) => {
-      if (ex.id !== workoutExerciseId) return ex;
+  const addSet = useCallback((workoutExerciseId: number): void => {
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const updatedExercises = (currentWorkout.exercises || []).map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
 
-      const lastSet = ex.sets[ex.sets.length - 1];
-      const newSetNumber = ex.sets.length + 1;
-      const newSet: ExerciseSet = {
-        id: Date.now(),
-        workoutExerciseId,
-        setNumber: newSetNumber,
-        setType: 'normal',
-        weight: lastSet ? lastSet.weight : 20,
-        reps: lastSet ? lastSet.reps : 10,
-        isCompleted: false,
-      };
+        const lastSet = ex.sets[ex.sets.length - 1];
+        const newSetNumber = ex.sets.length + 1;
+        const newSet: ExerciseSet = {
+          id: nextUniqueId(),
+          workoutExerciseId,
+          setNumber: newSetNumber,
+          setType: 'normal',
+          weight: lastSet ? lastSet.weight : 20,
+          reps: lastSet ? lastSet.reps : 10,
+          isCompleted: false,
+        };
 
-      return {
-        ...ex,
-        sets: [...ex.sets, newSet],
+        return {
+          ...ex,
+          sets: [...ex.sets, newSet],
+        };
+      });
+
+      const updated: WorkoutSession = {
+        ...currentWorkout,
+        exercises: updatedExercises,
       };
+      saveActiveWorkout(updated);
+      return updated;
     });
+  }, []);
 
-    const updated: WorkoutSession = {
-      ...activeWorkout,
-      exercises: updatedExercises,
-    };
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
+  const updateSet = useCallback(
+    (workoutExerciseId: number, setId: number, updates: Partial<ExerciseSet>): void => {
+      setActiveWorkout((currentWorkout) => {
+        if (!currentWorkout) return null;
+        const updatedExercises = (currentWorkout.exercises || []).map((ex) => {
+          if (ex.id !== workoutExerciseId) return ex;
 
-  const updateSet = (
-    workoutExerciseId: number,
-    setId: number,
-    updates: Partial<ExerciseSet>
-  ): void => {
-    if (!activeWorkout) return;
-    const updatedExercises = (activeWorkout.exercises || []).map((ex) => {
-      if (ex.id !== workoutExerciseId) return ex;
+          return {
+            ...ex,
+            sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
+          };
+        });
 
-      return {
-        ...ex,
-        sets: ex.sets.map((s) => (s.id === setId ? { ...s, ...updates } : s)),
+        const updated: WorkoutSession = {
+          ...currentWorkout,
+          exercises: updatedExercises,
+        };
+        saveActiveWorkout(updated);
+        return updated;
+      });
+    },
+    []
+  );
+
+  const removeSet = useCallback((workoutExerciseId: number, setId: number): void => {
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const updatedExercises = (currentWorkout.exercises || []).map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+
+        const remainingSets = ex.sets
+          .filter((s) => s.id !== setId)
+          .map((s, idx) => ({ ...s, setNumber: idx + 1 }));
+
+        return {
+          ...ex,
+          sets: remainingSets,
+        };
+      });
+
+      const updated: WorkoutSession = {
+        ...currentWorkout,
+        exercises: updatedExercises,
       };
+      saveActiveWorkout(updated);
+      return updated;
     });
+  }, []);
 
-    const updated: WorkoutSession = {
-      ...activeWorkout,
-      exercises: updatedExercises,
-    };
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
-
-  const removeSet = (workoutExerciseId: number, setId: number): void => {
-    if (!activeWorkout) return;
-    const updatedExercises = (activeWorkout.exercises || []).map((ex) => {
-      if (ex.id !== workoutExerciseId) return ex;
-
-      const remainingSets = ex.sets
-        .filter((s) => s.id !== setId)
-        .map((s, idx) => ({ ...s, setNumber: idx + 1 }));
-
-      return {
-        ...ex,
-        sets: remainingSets,
+  const toggleSetCompleted = useCallback((workoutExerciseId: number, setId: number): void => {
+    setActiveWorkout((currentWorkout) => {
+      if (!currentWorkout) return null;
+      const updatedExercises = (currentWorkout.exercises || []).map((ex) => {
+        if (ex.id !== workoutExerciseId) return ex;
+        return {
+          ...ex,
+          sets: ex.sets.map((s) =>
+            s.id === setId ? { ...s, isCompleted: !s.isCompleted } : s
+          ),
+        };
+      });
+      const updated: WorkoutSession = {
+        ...currentWorkout,
+        exercises: updatedExercises,
       };
+      saveActiveWorkout(updated);
+      return updated;
     });
-
-    const updated: WorkoutSession = {
-      ...activeWorkout,
-      exercises: updatedExercises,
-    };
-    saveActiveWorkout(updated);
-    setActiveWorkout(updated);
-  };
-
-  const toggleSetCompleted = (workoutExerciseId: number, setId: number): void => {
-    if (!activeWorkout) return;
-    const ex = activeWorkout.exercises?.find((e) => e.id === workoutExerciseId);
-    const targetSet = ex?.sets.find((s) => s.id === setId);
-    if (!targetSet) return;
-
-    updateSet(workoutExerciseId, setId, { isCompleted: !targetSet.isCompleted });
-  };
+  }, []);
 
   const syncActiveWorkoutWithRoutine = useCallback((routine: WorkoutRoutine) => {
     setActiveWorkout((currentWorkout) => {
@@ -295,7 +320,7 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const reps = lastSet?.reps ?? lastPerf?.sets[0]?.reps ?? 10;
             for (let s = sets.length + 1; s <= plannedSetsCount; s++) {
               sets.push({
-                id: existing.id * 100 + s,
+                id: nextUniqueId(),
                 workoutExerciseId: existing.id,
                 setNumber: s,
                 setType: 'normal',
@@ -330,12 +355,12 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const lastPerf = getLastPerformance(exId);
             const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
             const initialReps = lastPerf?.sets[0]?.reps ?? 10;
-            const weId = Date.now() + idx * 10;
+            const weId = nextUniqueId();
             const sets: ExerciseSet[] = [];
             for (let s = 1; s <= plannedSetsCount; s++) {
               const prevSet = lastPerf?.sets[s - 1];
               sets.push({
-                id: weId * 100 + s,
+                id: nextUniqueId(),
                 workoutExerciseId: weId,
                 setNumber: s,
                 setType: prevSet?.setType ?? 'normal',
@@ -387,14 +412,14 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const lastPerf = getLastPerformance(exId);
         const initialWeight = lastPerf?.sets[0]?.weight ?? 20;
         const initialReps = lastPerf?.sets[0]?.reps ?? 10;
-        const weId = Date.now() + idx * 10;
+        const weId = nextUniqueId();
 
         const setsCount = routine.targetSets?.[exId] ?? (lastPerf?.sets.length ? Math.min(lastPerf.sets.length, 3) : 3);
         const sets: ExerciseSet[] = [];
         for (let s = 1; s <= setsCount; s++) {
           const prevSet = lastPerf?.sets[s - 1];
           sets.push({
-            id: weId * 100 + s,
+            id: nextUniqueId(),
             workoutExerciseId: weId,
             setNumber: s,
             setType: prevSet?.setType ?? 'normal',
@@ -437,10 +462,10 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!activeWorkout?.routineId) return;
       const updated = addExerciseToRoutine(activeWorkout.routineId, exerciseId, targetSetsCount);
       if (updated) {
-        refreshState();
+        syncActiveWorkoutWithRoutine(updated);
       }
     },
-    [activeWorkout, refreshState]
+    [activeWorkout, syncActiveWorkoutWithRoutine]
   );
 
   const updateActiveRoutineExerciseSets = useCallback(
@@ -448,10 +473,10 @@ export const WorkoutProvider: React.FC<{ children: React.ReactNode }> = ({ child
       if (!activeWorkout?.routineId) return;
       const updated = updateRoutineExerciseSets(activeWorkout.routineId, exerciseId, targetSetsCount);
       if (updated) {
-        refreshState();
+        syncActiveWorkoutWithRoutine(updated);
       }
     },
-    [activeWorkout, refreshState]
+    [activeWorkout, syncActiveWorkoutWithRoutine]
   );
 
   return (
